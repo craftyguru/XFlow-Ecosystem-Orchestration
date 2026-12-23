@@ -55,7 +55,7 @@ jobs:
               query = urllib.parse.urlencode({"ref": "codex/xflow-joined-browser-qual"})
               with api("/repos/" + REPOSITORIES["fixture"] + "/contents/tests/joined-browser/runner-pin.json?" + query, token) as response:
                   envelope = json.loads(response.read(32768))
-              if envelope.get("sha") != "5b05704de1c92356c26f8e002eefdd48627a8873" or envelope.get("encoding") != "base64":
+              if envelope.get("sha") != "eeb2d88440ee06281ad4d3ba95e5c44d31302108" or envelope.get("encoding") != "base64":
                   raise ValueError("pin manifest")
               data = json.loads(base64.b64decode(envelope["content"]))
               result = dict(data["sources"], fixture=data["harness"], canonical=data["canonical"])
@@ -141,13 +141,13 @@ jobs:
                           "browser-timeout", "failed-registration-ui", "failed-registration-submit",
                           "failed-registration-email", "failed-registration-verify", "failed-mfa-enrollment",
                           "failed-mfa-signin-navigation", "failed-mfa-settings", "failed-mfa-enroll-request",
-                          "failed-mfa-enroll-verify", "failed-first-run-onboarding",
+                          "failed-mfa-enroll-verify", "failed-first-run-onboarding", "failed-welcome-dismissal",
                           "failed-mfa-signin", "failed-workspace", "failed-rataify", "failed-verixet",
                           "failed-reset", "failed-legacy", "registration-http-4xx", "registration-http-5xx",
                       ):
                           if (markers / outcome).is_file():
                               print(outcome + ": FAIL")
-                      for probe in ("browser-launched", "signup-post", "signup-mail", "first-run-onboarding"):
+                      for probe in ("browser-launched", "signup-post", "signup-mail", "first-run-onboarding", "welcome-dismissed"):
                           if (markers / probe).is_file():
                               print(probe + ": PASS")
                       done = result.returncode == 0 and all((markers / stage).is_file() for stage in STAGES)
