@@ -55,7 +55,7 @@ jobs:
               query = urllib.parse.urlencode({"ref": "codex/xflow-joined-browser-qual"})
               with api("/repos/" + REPOSITORIES["fixture"] + "/contents/tests/joined-browser/runner-pin.json?" + query, token) as response:
                   envelope = json.loads(response.read(32768))
-              if envelope.get("sha") != "01ea60340b15689ed49241576a0c0f3560754694" or envelope.get("encoding") != "base64":
+              if envelope.get("sha") != "6a11f0af1e67b63009a946c8243998883d4e838a" or envelope.get("encoding") != "base64":
                   raise ValueError("pin manifest")
               data = json.loads(base64.b64decode(envelope["content"]))
               result = dict(data["sources"], fixture=data["harness"], canonical=data["canonical"])
@@ -131,6 +131,13 @@ jobs:
                       markers = root / "stages"
                       for stage in STAGES:
                           print(f"{stage}: {'PASS' if (markers / stage).is_file() else 'UNVERIFIED'}")
+                      for outcome in (
+                          "verixet-route-missing", "verixet-server-error", "verixet-unreachable",
+                          "verixet-database-acl", "verixet-module-resolution", "verixet-font-dependency",
+                          "verixet-local-file-permission", "verixet-runtime-configuration",
+                      ):
+                          if (markers / outcome).is_file():
+                              print(outcome + ": FAIL")
                       done = result.returncode == 0 and all((markers / stage).is_file() for stage in STAGES)
                       print("Joined browser: " + ("PASS" if done else "FAIL"))
                       return 0 if done else 1
