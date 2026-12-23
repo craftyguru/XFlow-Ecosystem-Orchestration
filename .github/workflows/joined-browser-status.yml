@@ -55,7 +55,7 @@ jobs:
               query = urllib.parse.urlencode({"ref": "codex/xflow-joined-browser-qual"})
               with api("/repos/" + REPOSITORIES["fixture"] + "/contents/tests/joined-browser/runner-pin.json?" + query, token) as response:
                   envelope = json.loads(response.read(32768))
-              if envelope.get("sha") != "3fa01cf43e7a693cbc25b374be76cd5abd19c36b" or envelope.get("encoding") != "base64":
+              if envelope.get("sha") != "131b4a197e3fbfbc832c2b9ed533e20c0b07fbf4" or envelope.get("encoding") != "base64":
                   raise ValueError("pin manifest")
               data = json.loads(base64.b64decode(envelope["content"]))
               result = dict(data["sources"], fixture=data["harness"], canonical=data["canonical"])
@@ -142,7 +142,12 @@ jobs:
                           "failed-registration-email", "failed-registration-verify", "failed-mfa-enrollment",
                           "failed-mfa-signin-navigation", "failed-mfa-settings", "failed-mfa-enroll-request",
                           "failed-mfa-enroll-verify", "failed-first-run-onboarding", "failed-welcome-dismissal",
-                          "failed-mfa-signin", "failed-mfa-factor-callback", "failed-workspace", "failed-rataify", "failed-verixet",
+                          "failed-mfa-signin", "failed-mfa-factor-callback", "failed-workspace", "failed-workspace-identity",
+                          "failed-workspace-existing-membership", "failed-workspace-synthetic-alternate", "failed-workspace-browser-switch",
+                          "browser-sqlstate-23502", "browser-sqlstate-23503", "browser-sqlstate-23505",
+                          "browser-sqlstate-23514", "browser-sqlstate-42501", "browser-sqlstate-42703",
+                          "workspace-switch-http-400", "workspace-switch-http-401", "workspace-switch-http-403",
+                          "workspace-switch-http-404", "workspace-switch-http-409", "workspace-switch-http-500", "workspace-switch-http-503", "failed-rataify", "failed-verixet",
                           "failed-reset", "failed-legacy", "registration-http-4xx", "registration-http-5xx",
                       ):
                           if (markers / outcome).is_file():
