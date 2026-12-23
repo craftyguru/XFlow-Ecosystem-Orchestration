@@ -55,7 +55,7 @@ jobs:
               query = urllib.parse.urlencode({"ref": "codex/xflow-joined-browser-qual"})
               with api("/repos/" + REPOSITORIES["fixture"] + "/contents/tests/joined-browser/runner-pin.json?" + query, token) as response:
                   envelope = json.loads(response.read(32768))
-              if envelope.get("sha") != "861a339323b847b3306333fc4b6f285a63819051" or envelope.get("encoding") != "base64":
+              if envelope.get("sha") != "d1f3fc1f609157d12c3e8a4db5187c219a04c6cf" or envelope.get("encoding") != "base64":
                   raise ValueError("pin manifest")
               data = json.loads(base64.b64decode(envelope["content"]))
               result = dict(data["sources"], fixture=data["harness"], canonical=data["canonical"])
@@ -135,9 +135,16 @@ jobs:
                           "verixet-route-missing", "verixet-server-error", "verixet-unreachable",
                           "verixet-database-acl", "verixet-module-resolution", "verixet-font-dependency",
                           "verixet-local-file-permission", "verixet-runtime-configuration",
+                          "browser-timeout", "failed-registration-ui", "failed-registration-submit",
+                          "failed-registration-email", "failed-registration-verify", "failed-mfa-enrollment",
+                          "failed-mfa-signin", "failed-workspace", "failed-rataify", "failed-verixet",
+                          "failed-reset", "failed-legacy", "registration-http-4xx", "registration-http-5xx",
                       ):
                           if (markers / outcome).is_file():
                               print(outcome + ": FAIL")
+                      for probe in ("browser-launched", "signup-post", "signup-mail"):
+                          if (markers / probe).is_file():
+                              print(probe + ": PASS")
                       done = result.returncode == 0 and all((markers / stage).is_file() for stage in STAGES)
                       print("Joined browser: " + ("PASS" if done else "FAIL"))
                       return 0 if done else 1
