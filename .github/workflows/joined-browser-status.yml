@@ -108,12 +108,15 @@ jobs:
               if not token or any(char.isspace() for char in token):
                   print("Source access: FAIL")
                   return 1
+              phase = "pins"
               try:
                   with tempfile.TemporaryDirectory(prefix="xflow-joined-") as allocated:
                       root = pathlib.Path(allocated)
-                      for slot, sha in pins(token).items():
+                      for number, (slot, sha) in enumerate(pins(token).items(), 1):
+                          phase = f"source-{number}"
                           archive(slot, sha, root / slot, None if slot == "canonical" else token)
                       token = None
+                      phase = "fixture"
                       print("Source access: PASS", flush=True)
                       home = root / "home"
                       home.mkdir()
@@ -150,8 +153,9 @@ jobs:
                       done = result.returncode == 0 and all((markers / stage).is_file() for stage in STAGES)
                       print("Joined browser: " + ("PASS" if done else "FAIL"))
                       return 0 if done else 1
-              except (OSError, ValueError, KeyError, TypeError, tarfile.TarError, subprocess.SubprocessError):
-                  print("Joined browser runner: FAIL")
+              except (OSError, ValueError, KeyError, TypeError, tarfile.TarError, subprocess.SubprocessError) as error:
+                  status = error.code if isinstance(error, urllib.error.HTTPError) else None
+                  print(f"{phase}: FAIL" + (f" (HTTP {status})" if status in (403, 404, 429, 500, 502, 503, 504) else ""))
                   return 1
 
           raise SystemExit(main())
