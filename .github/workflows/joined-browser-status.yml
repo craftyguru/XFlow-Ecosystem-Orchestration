@@ -55,7 +55,7 @@ jobs:
               query = urllib.parse.urlencode({"ref": "codex/xflow-joined-browser-qual"})
               with api("/repos/" + REPOSITORIES["fixture"] + "/contents/tests/joined-browser/runner-pin.json?" + query, token) as response:
                   envelope = json.loads(response.read(32768))
-              if envelope.get("sha") != "a56d22d1b4b68134f03664e177dd95d386f88c1d" or envelope.get("encoding") != "base64":
+              if envelope.get("sha") != "4b0e4607e9e50ff9e1a670612cd6a6013ed7305b" or envelope.get("encoding") != "base64":
                   raise ValueError("pin manifest")
               data = json.loads(base64.b64decode(envelope["content"]))
               result = dict(data["sources"], fixture=data["harness"], canonical=data["canonical"])
@@ -138,13 +138,13 @@ jobs:
                           "browser-timeout", "failed-registration-ui", "failed-registration-submit",
                           "failed-registration-email", "failed-registration-verify", "failed-mfa-enrollment",
                           "failed-mfa-signin-navigation", "failed-mfa-settings", "failed-mfa-enroll-request",
-                          "failed-mfa-enroll-verify",
+                          "failed-mfa-enroll-verify", "failed-first-run-onboarding",
                           "failed-mfa-signin", "failed-workspace", "failed-rataify", "failed-verixet",
                           "failed-reset", "failed-legacy", "registration-http-4xx", "registration-http-5xx",
                       ):
                           if (markers / outcome).is_file():
                               print(outcome + ": FAIL")
-                      for probe in ("browser-launched", "signup-post", "signup-mail"):
+                      for probe in ("browser-launched", "signup-post", "signup-mail", "first-run-onboarding"):
                           if (markers / probe).is_file():
                               print(probe + ": PASS")
                       done = result.returncode == 0 and all((markers / stage).is_file() for stage in STAGES)
