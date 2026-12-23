@@ -1,0 +1,78 @@
+name: Verify repository source access
+on:
+  push:
+    branches: [codex/verify-source-read-access]
+    paths: [.github/workflows/verify-source-read-access.yml]
+
+permissions: {}
+jobs:
+  metadata:
+    if: github.repository == 'craftyguru/XFlow-Ecosystem-Orchestration' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Validate exact commit access without publishing pins
+        env:
+          SOURCE_READ_TOKEN: ${{ secrets.ECOSYSTEM_APP_REPO_READ_TOKEN }}
+        shell: python
+        run: |
+          import base64
+          import json
+          import os
+          import re
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          repositories = ("craftyguru/xflowx", "craftyguru/rataify", "craftyguru/verixet")
+          manifest_path = "tests/joined-browser/pinned-sources.json"
+          manifest_ref = "codex/xflow-joined-browser-qual"
+          manifest_blob = "f763a3ccd51cd6ffb9a78e8fa46d182dad528934"
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+
+          def read(path, token):
+              request = urllib.request.Request(
+                  "https://api.github.com" + path,
+                  headers={"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json"},
+              )
+              try:
+                  with urllib.request.build_opener(NoRedirect()).open(request, timeout=12) as response:
+                      return response.status, json.loads(response.read(131072))
+              except urllib.error.HTTPError as error:
+                  return error.code, {}
+              except (OSError, ValueError):
+                  return 0, {}
+
+          def main():
+              token = os.environ.get("SOURCE_READ_TOKEN", "")
+              if not token or any(char.isspace() for char in token):
+                  print("Source credential unavailable")
+                  return 1
+              query = urllib.parse.urlencode({"ref": manifest_ref})
+              status, envelope = read(f"/repos/{repositories[0]}/contents/{manifest_path}?{query}", token)
+              if status != 200 or envelope.get("sha") != manifest_blob or envelope.get("encoding") != "base64":
+                  print(f"Pinned source manifest unavailable (status {status})")
+                  return 1
+              try:
+                  entries = json.loads(base64.b64decode(envelope["content"]))
+                  pins = {entry["repo"].lower(): entry["sha"] for entry in entries}
+              except (ValueError, TypeError, KeyError, AttributeError):
+                  print("Pinned source manifest invalid")
+                  return 1
+              if len(entries) != len(repositories) or set(pins) != set(repositories) or any(
+                  not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{40}", value) for value in pins.values()
+              ):
+                  print("Pinned source manifest out of scope")
+                  return 1
+              failures = 0
+              for slot, repo in enumerate(repositories, 1):
+                  status, body = read(f"/repos/{repo}/git/commits/{pins[repo]}", token)
+                  passed = status == 200 and body.get("sha") == pins[repo]
+                  print(f"Source {slot}: {'PASS' if passed else 'FAIL'} (status {status})")
+                  failures += not passed
+              return int(failures != 0)
+
+          raise SystemExit(main())
