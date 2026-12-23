@@ -55,7 +55,7 @@ jobs:
               query = urllib.parse.urlencode({"ref": "codex/xflow-joined-browser-qual"})
               with api("/repos/" + REPOSITORIES["fixture"] + "/contents/tests/joined-browser/runner-pin.json?" + query, token) as response:
                   envelope = json.loads(response.read(32768))
-              if envelope.get("sha") != "608dd74c40bfbb41c864b53d2a0e0f6e62c7eae5" or envelope.get("encoding") != "base64":
+              if envelope.get("sha") != "a56d22d1b4b68134f03664e177dd95d386f88c1d" or envelope.get("encoding") != "base64":
                   raise ValueError("pin manifest")
               data = json.loads(base64.b64decode(envelope["content"]))
               result = dict(data["sources"], fixture=data["harness"], canonical=data["canonical"])
@@ -137,6 +137,8 @@ jobs:
                           "verixet-local-file-permission", "verixet-runtime-configuration",
                           "browser-timeout", "failed-registration-ui", "failed-registration-submit",
                           "failed-registration-email", "failed-registration-verify", "failed-mfa-enrollment",
+                          "failed-mfa-signin-navigation", "failed-mfa-settings", "failed-mfa-enroll-request",
+                          "failed-mfa-enroll-verify",
                           "failed-mfa-signin", "failed-workspace", "failed-rataify", "failed-verixet",
                           "failed-reset", "failed-legacy", "registration-http-4xx", "registration-http-5xx",
                       ):
