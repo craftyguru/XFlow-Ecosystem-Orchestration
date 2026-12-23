@@ -1,0 +1,141 @@
+name: Joined browser status
+on:
+  push:
+    branches: [codex/verify-source-read-access]
+    paths: [.github/workflows/joined-browser-status.yml]
+permissions: {}
+jobs:
+  joined:
+    if: github.repository == 'craftyguru/XFlow-Ecosystem-Orchestration' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Run isolated qualification and report only fixed statuses
+        env:
+          SOURCE_READ_TOKEN: ${{ secrets.ECOSYSTEM_APP_REPO_READ_TOKEN }}
+        shell: python
+        run: |
+          import base64
+          import json
+          import os
+          import pathlib
+          import re
+          import subprocess
+          import tarfile
+          import tempfile
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          API = "https://api.github.com"
+          REPOSITORIES = {
+              "xflow": "craftyguru/xflowx", "rataify": "craftyguru/RatAify",
+              "verixet": "craftyguru/verixet", "fixture": "craftyguru/xflowx",
+              "canonical": "craftyguru/XFlow-Ecosystem-Orchestration",
+          }
+          STAGES = (
+              "schema", "authority", "dependencies", "start-xflow", "start-rataify",
+              "start-verixet", "registration", "mfa", "workspace", "rataify", "verixet",
+              "reset", "legacy",
+          )
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+
+          opener = urllib.request.build_opener(NoRedirect())
+
+          def api(path, token):
+              headers = {"Accept": "application/vnd.github+json", "User-Agent": "joined-browser-status"}
+              if token:
+                  headers["Authorization"] = "Bearer " + token
+              return opener.open(urllib.request.Request(API + path, headers=headers), timeout=30)
+
+          def pins(token):
+              query = urllib.parse.urlencode({"ref": "codex/xflow-joined-browser-qual"})
+              with api("/repos/" + REPOSITORIES["fixture"] + "/contents/tests/joined-browser/runner-pin.json?" + query, token) as response:
+                  envelope = json.loads(response.read(32768))
+              if envelope.get("sha") != "69f89e8b4078c5ad1af54eadd33f2041adec7b58" or envelope.get("encoding") != "base64":
+                  raise ValueError("pin manifest")
+              data = json.loads(base64.b64decode(envelope["content"]))
+              result = dict(data["sources"], fixture=data["harness"], canonical=data["canonical"])
+              if set(result) != set(REPOSITORIES) or any(not isinstance(value, str) or not re.fullmatch(r"[a-f0-9]{40}", value) for value in result.values()):
+                  raise ValueError("pins")
+              return result
+
+          def archive(slot, sha, destination, token):
+              repo = REPOSITORIES[slot]
+              with api(f"/repos/{repo}/git/commits/{sha}", token) as response:
+                  if json.loads(response.read(131072)).get("sha") != sha:
+                      raise ValueError("pin mismatch")
+              try:
+                  api(f"/repos/{repo}/tarball/{sha}", token).close()
+              except urllib.error.HTTPError as error:
+                  location = error.headers.get("Location", "")
+                  target = urllib.parse.urlsplit(location)
+                  if error.code != 302 or target.scheme != "https" or target.hostname != "codeload.github.com" or target.username or target.password:
+                      raise ValueError("archive redirect") from None
+              else:
+                  raise ValueError("archive redirect missing")
+              destination.mkdir()
+              count = total = 0
+              root_name = None
+              with opener.open(location, timeout=60) as stream, tarfile.open(fileobj=stream, mode="r|gz") as tar:
+                  for member in tar:
+                      count += 1
+                      total += member.size
+                      if count > 150000 or total > 3000000000:
+                          raise ValueError("archive limits")
+                      parts = pathlib.PurePosixPath(member.name).parts
+                      if not parts or any(part in ("..", "/", ".") for part in parts):
+                          raise ValueError("archive path")
+                      root_name = root_name or parts[0]
+                      if parts[0] != root_name:
+                          raise ValueError("archive root")
+                      if len(parts) == 1:
+                          continue
+                      member.name = "/".join(parts[1:])
+                      if slot == "fixture" and not member.name.startswith("tests/joined-browser/"):
+                          continue
+                      if slot == "canonical" and not member.name.startswith("supabase/migrations/"):
+                          continue
+                      tar.extract(member, destination, filter="data")
+              if not count:
+                  raise ValueError("empty archive")
+
+          def main():
+              token = os.environ.pop("SOURCE_READ_TOKEN", "")
+              if not token or any(char.isspace() for char in token):
+                  print("Source access: FAIL")
+                  return 1
+              try:
+                  with tempfile.TemporaryDirectory(prefix="xflow-joined-") as allocated:
+                      root = pathlib.Path(allocated)
+                      for slot, sha in pins(token).items():
+                          archive(slot, sha, root / slot, None if slot == "canonical" else token)
+                      token = None
+                      print("Source access: PASS", flush=True)
+                      home = root / "home"
+                      home.mkdir()
+                      env = {
+                          "PATH": os.environ["PATH"], "HOME": str(home), "CI": "true",
+                          "GITHUB_ACTIONS": "true", "GITHUB_RUN_ID": os.environ["GITHUB_RUN_ID"],
+                          "RUNNER_TEMP": allocated, "NPM_CONFIG_CACHE": str(root / "npm-cache"),
+                      }
+                      with open(root / "private-log", "xb") as output:
+                          result = subprocess.run(
+                              ["bash", str(root / "fixture/tests/joined-browser/run.sh"), str(root)],
+                              env=env, cwd=root, stdin=subprocess.DEVNULL, stdout=output,
+                              stderr=subprocess.STDOUT, check=False, timeout=1800,
+                          )
+                      markers = root / "stages"
+                      for stage in STAGES:
+                          print(f"{stage}: {'PASS' if (markers / stage).is_file() else 'UNVERIFIED'}")
+                      done = result.returncode == 0 and all((markers / stage).is_file() for stage in STAGES)
+                      print("Joined browser: " + ("PASS" if done else "FAIL"))
+                      return 0 if done else 1
+              except (OSError, ValueError, KeyError, TypeError, tarfile.TarError, subprocess.SubprocessError):
+                  print("Joined browser runner: FAIL")
+                  return 1
+
+          raise SystemExit(main())
