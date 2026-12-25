@@ -55,7 +55,7 @@ jobs:
               query = urllib.parse.urlencode({"ref": "codex/xflow-joined-browser-qual"})
               with api("/repos/" + REPOSITORIES["fixture"] + "/contents/tests/joined-browser/runner-pin.json?" + query, token) as response:
                   envelope = json.loads(response.read(32768))
-              if envelope.get("sha") != "bc1d5ea83c3a7d3505b00e9a42e9ab20d509da5d" or envelope.get("encoding") != "base64":
+              if envelope.get("sha") != "88c0d291f31067f805e46fafb8e4f0a215a9861b" or envelope.get("encoding") != "base64":
                   raise ValueError("pin manifest")
               data = json.loads(base64.b64decode(envelope["content"]))
               result = dict(data["sources"], fixture=data["harness"], canonical=data["canonical"])
@@ -152,7 +152,7 @@ jobs:
                       ):
                           if (markers / outcome).is_file():
                               print(outcome + ": FAIL")
-                      for probe in ("browser-launched", "signup-post", "signup-mail", "first-run-onboarding", "welcome-dismissed", "mfa-enrollment", "mfa-password-challenge", "mfa-factor-post"):
+                      for probe in ("browser-launched", "signup-post", "signup-mail", "first-run-onboarding", "welcome-dismissed", "mfa-enrollment", "mfa-password-challenge", "mfa-factor-post", "workspace-original-owner"):
                           if (markers / probe).is_file():
                               print(probe + ": PASS")
                       done = result.returncode == 0 and all((markers / stage).is_file() for stage in STAGES)
