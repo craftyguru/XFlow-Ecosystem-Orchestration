@@ -55,7 +55,7 @@ jobs:
               query = urllib.parse.urlencode({"ref": "codex/xflow-joined-browser-qual"})
               with api("/repos/" + REPOSITORIES["fixture"] + "/contents/tests/joined-browser/runner-pin.json?" + query, token) as response:
                   envelope = json.loads(response.read(32768))
-              if envelope.get("sha") != "b6bea9e711f7602221ead306ecf2d4bad18fc969" or envelope.get("encoding") != "base64":
+              if envelope.get("sha") != "1995f2e81edb318044dd85fd5eefea0ea9da2701" or envelope.get("encoding") != "base64":
                   raise ValueError("pin manifest")
               data = json.loads(base64.b64decode(envelope["content"]))
               result = dict(data["sources"], fixture=data["harness"], canonical=data["canonical"])
@@ -155,6 +155,14 @@ jobs:
                       for probe in ("browser-launched", "signup-post", "signup-mail", "first-run-onboarding", "welcome-dismissed", "mfa-enrollment", "mfa-password-challenge", "mfa-factor-post", "workspace-original-owner"):
                           if (markers / probe).is_file():
                               print(probe + ": PASS")
+                      for lane in ("rataify-start", "rataify-issuer", "rataify-receiver", "rataify-session", "verixet-start", "verixet-issuer", "verixet-receiver", "receiver-exchange"):
+                          for status in (200, 302, 303, 307, 308, 400, 401, 403, 404, 409, 429, 500, 502, 503):
+                              mark = f"{lane}-{status}"
+                              if (markers / mark).is_file():
+                                  print(f"{mark}: OBSERVED")
+                      for mark in ("rataify-receiver-signin", "rataify-receiver-consent", "verixet-receiver-signin", "verixet-receiver-consent", "receiver-exchange-validation_failed", "receiver-exchange-workspace_forbidden", "receiver-exchange-dependency_unavailable", "receiver-exchange-invalid_token", "receiver-exchange-unauthorized"):
+                          if (markers / mark).is_file():
+                              print(f"{mark}: OBSERVED")
                       done = result.returncode == 0 and all((markers / stage).is_file() for stage in STAGES)
                       print("Joined browser: " + ("PASS" if done else "FAIL"))
                       return 0 if done else 1
