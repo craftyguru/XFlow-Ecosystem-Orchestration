@@ -54,7 +54,7 @@ jobs:
               query = urllib.parse.urlencode({"ref": "codex/xflow-joined-browser-qual"})
               with api("/repos/" + REPOSITORIES["fixture"] + "/contents/tests/joined-browser/runner-pin.json?" + query, token) as response:
                   envelope = json.loads(response.read(32768))
-              if envelope.get("sha") != "671208c1bf25e1a29e48b8b8c47a9f0574922746" or envelope.get("encoding") != "base64":
+              if envelope.get("sha") != "9081dba5e3476025444ec91c3abc557f16d3fc7d" or envelope.get("encoding") != "base64":
                   raise ValueError("pin manifest")
               data = json.loads(base64.b64decode(envelope["content"]))
               result = dict(data["sources"], fixture=data["harness"], canonical=data["canonical"])
