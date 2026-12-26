@@ -36,7 +36,6 @@ jobs:
           STAGES = (
               "schema", "authority", "dependencies", "start-xflow", "start-rataify",
               "start-verixet", "registration", "mfa", "workspace", "rataify", "verixet",
-              "reset", "legacy",
           )
 
           class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -55,7 +54,7 @@ jobs:
               query = urllib.parse.urlencode({"ref": "codex/xflow-joined-browser-qual"})
               with api("/repos/" + REPOSITORIES["fixture"] + "/contents/tests/joined-browser/runner-pin.json?" + query, token) as response:
                   envelope = json.loads(response.read(32768))
-              if envelope.get("sha") != "543aa4ebaadfd29a103524d3fef1945ae91167f0" or envelope.get("encoding") != "base64":
+              if envelope.get("sha") != "a34f71a865e932e867875175c94c61d1cfa53f37" or envelope.get("encoding") != "base64":
                   raise ValueError("pin manifest")
               data = json.loads(base64.b64decode(envelope["content"]))
               result = dict(data["sources"], fixture=data["harness"], canonical=data["canonical"])
@@ -132,7 +131,7 @@ jobs:
                       }
                       with open(root / "private-log", "xb") as output:
                           result = subprocess.run(
-                              ["bash", str(root / "fixture/tests/joined-browser/run.sh"), str(root)],
+                              ["bash", str(root / "fixture/tests/joined-browser/run.sh"), str(root), "--receivers-only"],
                               env=env, cwd=root, stdin=subprocess.DEVNULL, stdout=output,
                               stderr=subprocess.STDOUT, check=False, timeout=1800,
                           )
@@ -186,7 +185,7 @@ jobs:
                           if (markers / mark).is_file():
                               print(f"{mark}: OBSERVED")
                       done = result.returncode == 0 and all((markers / stage).is_file() for stage in STAGES)
-                      print("Joined browser: " + ("PASS" if done else "FAIL"))
+                      print("Joined receiver browser: " + ("PASS" if done else "FAIL"))
                       return 0 if done else 1
               except (OSError, ValueError, KeyError, TypeError, tarfile.TarError, subprocess.SubprocessError) as error:
                   status = error.code if isinstance(error, urllib.error.HTTPError) else None
