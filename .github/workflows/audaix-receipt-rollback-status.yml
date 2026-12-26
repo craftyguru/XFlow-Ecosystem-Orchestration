@@ -25,13 +25,13 @@ jobs:
 
           phase = "Private harness source"
           token = os.environ.get("SOURCE_READ_TOKEN", "")
-          allowed = ("Rollback source pins", "Rollback PostgreSQL setup",
+          allowed = ("Rollback source pins", "Rollback PostgreSQL setup", "Rollback restricted schema setup",
                      "Receipt install rollback and preservation", "Rollback disposable teardown")
           try:
               if not token:
                   raise RuntimeError("source access unavailable")
               url = ("https://api.github.com/repos/craftyguru/AudAiX/contents/"
-                     "tests/fixtures/xflow-audaix-receipt-rollback.py?ref=14714bb8e1feadc8593d22dee9458e091fe3abf2")
+                     "tests/fixtures/xflow-audaix-receipt-rollback.py?ref=890dfeb714d8bee2430e22b695f5b127b6f86e82")
               headers = {"Accept": "application/vnd.github+json", "User-Agent": "audaix-issuer-integration",
                          "Authorization": "Bearer " + token}
               with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=25) as response:
