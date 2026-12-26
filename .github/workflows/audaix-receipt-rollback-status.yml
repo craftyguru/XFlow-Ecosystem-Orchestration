@@ -34,7 +34,7 @@ jobs:
               if not token:
                   raise RuntimeError("source access unavailable")
               url = ("https://api.github.com/repos/craftyguru/AudAiX/contents/"
-                     "tests/fixtures/xflow-audaix-receipt-rollback.py?ref=6c4b8780fe9d593f9dae2ccee2b0d36057938576")
+                     "tests/fixtures/xflow-audaix-receipt-rollback.py?ref=f050f127d94541eeca66240bf4d70435b64b724e")
               headers = {"Accept": "application/vnd.github+json", "User-Agent": "audaix-issuer-integration",
                          "Authorization": "Bearer " + token}
               with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=25) as response:
