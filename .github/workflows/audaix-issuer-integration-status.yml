@@ -1,4 +1,4 @@
-name: AudAiX issuer integration status
+name: AudAiX ordinary issuer integration status
 on:
   push:
     branches: [codex/verify-source-read-access]
@@ -26,27 +26,32 @@ jobs:
           phase = "Private harness source"
           token = os.environ.get("SOURCE_READ_TOKEN", "")
           allowed = (
-              "Source pins", "Pinned dependencies", "Receiver typecheck",
-              "Loopback PostgreSQL and role grants", "Registry fixture seed", "Protected issuer setup",
-              "Issuer route fixture grants", "Restricted fixture reader logins", "Native XFlow consent and exchange",
-              "Restricted issuer SQL proof", "Verixet disposable receipt setup",
-              "Verixet authenticated fixture listener", "Verixet protected receipt and ledger witness",
-              "AudAiX cookie and restricted proof", "AudAiX queued factor freshness", "Disposable teardown",
+              "Exact source pins", "Pinned dependencies", "Loopback PostgreSQL and restricted roles",
+              "Mounted issuer, restricted AudAiX callback and mirror", "Committed native witnesses", "Disposable teardown",
           )
           try:
               if not token:
                   raise RuntimeError("source access unavailable")
-              url = ("https://api.github.com/repos/craftyguru/AudAiX/contents/"
-                     "tests/fixtures/xflow-audaix-joined-issuer.py?ref=3cb110a0f5fb203395e2b7d4566ff41baa2d2cb6")
+              base = "https://api.github.com/repos/craftyguru/AudAiX/contents/"
+              ref = "?ref=5924d6eba63fea4804c7e91b616585d4b1345fbd"
               headers = {"Accept": "application/vnd.github+json", "User-Agent": "audaix-issuer-integration",
                          "Authorization": "Bearer " + token}
-              with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=25) as response:
-                  manifest = json.loads(response.read(65536))
-              if manifest.get("encoding") != "base64" or manifest.get("type") != "file":
-                  raise ValueError("private source encoding")
               with tempfile.TemporaryDirectory(prefix="private-issuer-harness-") as folder:
-                  path = pathlib.Path(folder) / "harness.py"
-                  path.write_bytes(base64.b64decode(manifest["content"]))
+                  root = pathlib.Path(folder)
+                  fixtures = root / "tests" / "fixtures"
+                  fixtures.mkdir(parents=True)
+                  for relative in (
+                      "tests/fixtures/xflow-audaix-ordinary-joined.py",
+                      "tests/fixtures/xflow-audaix-ordinary-mirror.pg17.sql",
+                      "tests/fixtures/xflow-audaix-ordinary-mounted-issuer.ts",
+                      "tests/xflow-audaix-ordinary-mounted-receiver.test.ts",
+                  ):
+                      with urllib.request.urlopen(urllib.request.Request(base + relative + ref, headers=headers), timeout=25) as response:
+                          manifest = json.loads(response.read(65536))
+                      if manifest.get("encoding") != "base64" or manifest.get("type") != "file":
+                          raise ValueError("private source encoding")
+                      (root / relative).write_bytes(base64.b64decode(manifest["content"], validate=False))
+                  path = fixtures / "xflow-audaix-ordinary-joined.py"
                   print(phase + ": PASS")
                   phase = "Private joined run"
                   result = subprocess.run(["python", "-I", "-B", str(path)], cwd=folder,
