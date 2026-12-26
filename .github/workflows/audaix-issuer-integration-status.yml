@@ -27,14 +27,15 @@ jobs:
           token = os.environ.get("SOURCE_READ_TOKEN", "")
           allowed = (
               "Source pins", "Pinned dependencies", "Receiver typecheck",
-              "Loopback PostgreSQL and role grants", "Native XFlow consent and exchange",
+              "Loopback PostgreSQL and role grants", "Registry fixture seed", "Protected issuer setup",
+              "Issuer route fixture grants", "Restricted fixture reader logins", "Native XFlow consent and exchange",
               "AudAiX cookie and restricted proof", "AudAiX queued factor freshness", "Disposable teardown",
           )
           try:
               if not token:
                   raise RuntimeError("source access unavailable")
               url = ("https://api.github.com/repos/craftyguru/AudAiX/contents/"
-                     "tests/fixtures/xflow-audaix-joined-issuer.py?ref=6921e906b4d1800d006fdd068e40a18ae7d92b8f")
+                     "tests/fixtures/xflow-audaix-joined-issuer.py?ref=287f5ebf24f8807c010fe2a398d108d44fb7ed74")
               headers = {"Accept": "application/vnd.github+json", "User-Agent": "audaix-issuer-integration",
                          "Authorization": "Bearer " + token}
               with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=25) as response:
