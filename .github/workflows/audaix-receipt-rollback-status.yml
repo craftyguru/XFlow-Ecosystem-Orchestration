@@ -1,0 +1,58 @@
+name: AudAiX receipt rollback status
+on:
+  push:
+    branches: [codex/verify-source-read-access]
+    paths: [.github/workflows/audaix-receipt-rollback-status.yml]
+permissions: {}
+jobs:
+  joined:
+    if: github.repository == 'craftyguru/XFlow-Ecosystem-Orchestration' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Run the pinned private harness and report fixed statuses
+        env:
+          SOURCE_READ_TOKEN: ${{ secrets.ECOSYSTEM_APP_REPO_READ_TOKEN }}
+        shell: python
+        run: |
+          import base64
+          import json
+          import os
+          import pathlib
+          import subprocess
+          import tempfile
+          import urllib.request
+
+          phase = "Private harness source"
+          token = os.environ.get("SOURCE_READ_TOKEN", "")
+          allowed = ("Rollback source pins", "Rollback PostgreSQL setup",
+                     "Receipt install rollback and preservation", "Rollback disposable teardown")
+          try:
+              if not token:
+                  raise RuntimeError("source access unavailable")
+              url = ("https://api.github.com/repos/craftyguru/AudAiX/contents/"
+                     "tests/fixtures/xflow-audaix-receipt-rollback.py?ref=14714bb8e1feadc8593d22dee9458e091fe3abf2")
+              headers = {"Accept": "application/vnd.github+json", "User-Agent": "audaix-issuer-integration",
+                         "Authorization": "Bearer " + token}
+              with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=25) as response:
+                  manifest = json.loads(response.read(65536))
+              if manifest.get("encoding") != "base64" or manifest.get("type") != "file":
+                  raise ValueError("private source encoding")
+              with tempfile.TemporaryDirectory(prefix="private-issuer-harness-") as folder:
+                  path = pathlib.Path(folder) / "harness.py"
+                  path.write_bytes(base64.b64decode(manifest["content"]))
+                  print(phase + ": PASS")
+                  phase = "Private joined run"
+                  result = subprocess.run(["python", "-I", "-B", str(path)], cwd=folder,
+                                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                          text=True, timeout=1050, check=False)
+                  permitted = {label + ": " + result for label in allowed for result in ("PASS", "FAIL")}
+                  for line in result.stdout.splitlines():
+                      if line in permitted:
+                          print(line)
+                  if result.returncode != 0:
+                      raise RuntimeError("joined run failed")
+              print(phase + ": PASS")
+          except Exception:
+              print(phase + ": FAIL")
+              raise SystemExit(1) from None
