@@ -37,7 +37,7 @@ jobs:
               if not token:
                   raise RuntimeError("source access unavailable")
               base = "https://api.github.com/repos/craftyguru/AudAiX/contents/"
-              ref = "?ref=0139ea8627da3810f88b5eec008abf4ccdde03c1"
+              ref = "?ref=d414623ee0cccf38c4a8217efa410e7144272bc9"
               headers = {"Accept": "application/vnd.github+json", "User-Agent": "audaix-issuer-integration",
                          "Authorization": "Bearer " + token}
               with tempfile.TemporaryDirectory(prefix="private-issuer-harness-") as folder:
