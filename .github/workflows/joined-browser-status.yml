@@ -55,7 +55,7 @@ jobs:
               query = urllib.parse.urlencode({"ref": "codex/xflow-joined-browser-qual"})
               with api("/repos/" + REPOSITORIES["fixture"] + "/contents/tests/joined-browser/runner-pin.json?" + query, token) as response:
                   envelope = json.loads(response.read(32768))
-              if envelope.get("sha") != "25d518e65320e85210b26a0c36de031f98debad9" or envelope.get("encoding") != "base64":
+              if envelope.get("sha") != "f44927d721ca6439bed412a6d7226411525cb599" or envelope.get("encoding") != "base64":
                   raise ValueError("pin manifest")
               data = json.loads(base64.b64decode(envelope["content"]))
               result = dict(data["sources"], fixture=data["harness"], canonical=data["canonical"])
@@ -160,12 +160,21 @@ jobs:
                       for probe in ("browser-launched", "signup-post", "signup-mail", "first-run-onboarding", "welcome-dismissed", "mfa-enrollment", "mfa-password-challenge", "mfa-factor-post", "workspace-original-owner"):
                           if (markers / probe).is_file():
                               print(probe + ": PASS")
-                      for lane in ("rataify-start", "rataify-issuer", "rataify-receiver", "rataify-session", "verixet-start", "verixet-issuer", "verixet-receiver", "receiver-exchange", "forgot-http", "reset-http"):
+                      for lane in ("rataify-start", "rataify-issuer", "rataify-receiver", "rataify-session", "verixet-start", "verixet-issuer", "verixet-receiver", "receiver-exchange", "forgot-http", "reset-http", "legacy-intent"):
                           for status in (200, 302, 303, 307, 308, 400, 401, 403, 404, 409, 429, 500, 502, 503):
                               mark = f"{lane}-{status}"
                               if (markers / mark).is_file():
                                   print(f"{mark}: OBSERVED")
                       for mark in ("reset-mail", "browser-missing-users-email_normalized", "browser-missing-users-created_at", "browser-missing-workspaces-created_at", "browser-missing-workspace_members-created_at", "browser-missing-ecosystem_identity_links-linked_at", "rataify-receiver-signin", "rataify-receiver-consent", "verixet-receiver-signin", "verixet-receiver-consent", "receiver-exchange-validation_failed", "receiver-exchange-workspace_forbidden", "receiver-exchange-dependency_unavailable", "receiver-exchange-invalid_token", "receiver-exchange-unauthorized"):
+                          if (markers / mark).is_file():
+                              print(f"{mark}: OBSERVED")
+                      for app in ("rataify", "verixet"):
+                          for outcome in ("redirect-wrong-origin", "redirect-signin", "redirect-start", "redirect-consent", "redirect-dashboard", "redirect-invalid", "reason-exchange_rejected", "reason-payload_unreadable", "reason-local_session_failed", "reason-missing_token"):
+                              mark = f"{app}-{outcome}"
+                              if (markers / mark).is_file():
+                                  print(f"{mark}: OBSERVED")
+                      for outcome in ("mfa_setup", "mfa_totp", "session"):
+                          mark = f"legacy-intent-{outcome}"
                           if (markers / mark).is_file():
                               print(f"{mark}: OBSERVED")
                       done = result.returncode == 0 and all((markers / stage).is_file() for stage in STAGES)
