@@ -55,7 +55,7 @@ jobs:
               query = urllib.parse.urlencode({"ref": "codex/xflow-joined-browser-qual"})
               with api("/repos/" + REPOSITORIES["fixture"] + "/contents/tests/joined-browser/runner-pin.json?" + query, token) as response:
                   envelope = json.loads(response.read(32768))
-              if envelope.get("sha") != "d7bb4ba6cebed3575aedce86e0aff98f8684f8d3" or envelope.get("encoding") != "base64":
+              if envelope.get("sha") != "77b0420ea839b705eaa2c187ddaccf0ce8264e1d" or envelope.get("encoding") != "base64":
                   raise ValueError("pin manifest")
               data = json.loads(base64.b64decode(envelope["content"]))
               result = dict(data["sources"], fixture=data["harness"], canonical=data["canonical"])
@@ -171,6 +171,14 @@ jobs:
                       for app in ("rataify", "verixet"):
                           for outcome in ("redirect-wrong-origin", "redirect-signin", "redirect-start", "redirect-consent", "redirect-dashboard", "redirect-invalid", "reason-exchange_rejected", "reason-payload_unreadable", "reason-local_session_failed", "reason-missing_token", "runtime-db_missing_table", "runtime-db_missing_column", "runtime-db_not_null_constraint", "runtime-db_unique_conflict", "runtime-session_save_failed", "runtime-session_row_create_failed", "runtime-local_session_failed", "runtime-unexpected_error"):
                               mark = f"{app}-{outcome}"
+                              if (markers / mark).is_file():
+                                  print(f"{mark}: OBSERVED")
+                      for fixed in ("rataify-signed-cookie-seen", "verixet-dashboard-cookie-seen", "verixet-consent-form-seen"):
+                          if (markers / fixed).is_file():
+                              print(f"{fixed}: OBSERVED")
+                      for lane in ("verixet-consent-page", "verixet-consent-post"):
+                          for status in (200, 400, 401, 403, 404, 409, 429, 500, 503):
+                              mark = f"{lane}-{status}"
                               if (markers / mark).is_file():
                                   print(f"{mark}: OBSERVED")
                       for outcome in ("mfa_setup", "mfa_totp", "session"):
