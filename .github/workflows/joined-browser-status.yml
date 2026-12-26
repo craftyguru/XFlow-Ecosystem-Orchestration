@@ -54,7 +54,7 @@ jobs:
               query = urllib.parse.urlencode({"ref": "codex/xflow-joined-browser-qual"})
               with api("/repos/" + REPOSITORIES["fixture"] + "/contents/tests/joined-browser/runner-pin.json?" + query, token) as response:
                   envelope = json.loads(response.read(32768))
-              if envelope.get("sha") != "205601e96644090eced6f1f6ae07a1b7a94fade6" or envelope.get("encoding") != "base64":
+              if envelope.get("sha") != "671208c1bf25e1a29e48b8b8c47a9f0574922746" or envelope.get("encoding") != "base64":
                   raise ValueError("pin manifest")
               data = json.loads(base64.b64decode(envelope["content"]))
               result = dict(data["sources"], fixture=data["harness"], canonical=data["canonical"])
@@ -172,7 +172,7 @@ jobs:
                               mark = f"{app}-{outcome}"
                               if (markers / mark).is_file():
                                   print(f"{mark}: OBSERVED")
-                      for fixed in ("rat-loopback-tls-unavailable", "rat-loopback-tls-generated", "rataify-signed-cookie-seen", "verixet-dashboard-cookie-seen", "verixet-consent-form-seen", "verixet-consent-profile-filled", "verixet-consent-all-checked", "verixet-consent-native-valid", "verixet-consent-native-submitted"):
+                      for fixed in ("rat-loopback-tls-unavailable", "rat-loopback-tls-generated", "rataify-signed-cookie-seen", "verixet-dashboard-cookie-seen", "verixet-consent-form-seen", "verixet-consent-profile-filled", "verixet-consent-all-checked", "verixet-consent-native-valid", "verixet-consent-native-submitted", "verixet-consent-csp-eval", "verixet-consent-csp-script"):
                           if (markers / fixed).is_file():
                               print(f"{fixed}: OBSERVED")
                       for lane in ("verixet-consent-page", "verixet-consent-post"):
