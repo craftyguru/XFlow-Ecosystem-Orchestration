@@ -65,18 +65,21 @@ jobs:
 
           def archive(slot, sha, destination, token):
               repo = REPOSITORIES[slot]
-              with api(f"/repos/{repo}/git/commits/{sha}", token) as response:
-                  if json.loads(response.read(131072)).get("sha") != sha:
-                      raise ValueError("pin mismatch")
-              try:
-                  api(f"/repos/{repo}/tarball/{sha}", token).close()
-              except urllib.error.HTTPError as error:
-                  location = error.headers.get("Location", "")
-                  target = urllib.parse.urlsplit(location)
-                  if error.code != 302 or target.scheme != "https" or target.hostname != "codeload.github.com" or target.username or target.password:
-                      raise ValueError("archive redirect") from None
+              if slot == "canonical":
+                  location = f"https://codeload.github.com/{repo}/tar.gz/{sha}"
               else:
-                  raise ValueError("archive redirect missing")
+                  with api(f"/repos/{repo}/git/commits/{sha}", token) as response:
+                      if json.loads(response.read(131072)).get("sha") != sha:
+                          raise ValueError("pin mismatch")
+                  try:
+                      api(f"/repos/{repo}/tarball/{sha}", token).close()
+                  except urllib.error.HTTPError as error:
+                      location = error.headers.get("Location", "")
+                      target = urllib.parse.urlsplit(location)
+                      if error.code != 302 or target.scheme != "https" or target.hostname != "codeload.github.com" or target.username or target.password:
+                          raise ValueError("archive redirect") from None
+                  else:
+                      raise ValueError("archive redirect missing")
               destination.mkdir()
               count = total = 0
               root_name = None
@@ -90,6 +93,8 @@ jobs:
                       if not parts or any(part in ("..", "/", ".") for part in parts):
                           raise ValueError("archive path")
                       root_name = root_name or parts[0]
+                      if slot == "canonical" and not root_name.endswith("-" + sha):
+                          raise ValueError("canonical archive pin mismatch")
                       if parts[0] != root_name:
                           raise ValueError("archive root")
                       if len(parts) == 1:
