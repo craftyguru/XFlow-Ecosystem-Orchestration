@@ -27,13 +27,17 @@ jobs:
           token = os.environ.get("SOURCE_READ_TOKEN", "")
           allowed = (
               "Exact source pins", "Pinned dependencies", "Loopback PostgreSQL and restricted roles",
+              "Exact issuer schema", "Restricted mirror schema",
               "Mounted issuer, restricted AudAiX callback and mirror", "Committed native witnesses", "Disposable teardown",
+              "Fixture SQLSTATE 0A000", "Fixture SQLSTATE 22023", "Fixture SQLSTATE 23502", "Fixture SQLSTATE 23503",
+              "Fixture SQLSTATE 23505", "Fixture SQLSTATE 42501", "Fixture SQLSTATE 42601", "Fixture SQLSTATE 42703",
+              "Fixture SQLSTATE 42704", "Fixture SQLSTATE 42710", "Fixture SQLSTATE 42P01", "Fixture SQLSTATE 42P07", "Fixture SQLSTATE P0001",
           )
           try:
               if not token:
                   raise RuntimeError("source access unavailable")
               base = "https://api.github.com/repos/craftyguru/AudAiX/contents/"
-              ref = "?ref=5924d6eba63fea4804c7e91b616585d4b1345fbd"
+              ref = "?ref=0139ea8627da3810f88b5eec008abf4ccdde03c1"
               headers = {"Accept": "application/vnd.github+json", "User-Agent": "audaix-issuer-integration",
                          "Authorization": "Bearer " + token}
               with tempfile.TemporaryDirectory(prefix="private-issuer-harness-") as folder:
