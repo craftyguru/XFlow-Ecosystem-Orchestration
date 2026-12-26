@@ -28,6 +28,8 @@ jobs:
           allowed = (
               "Exact source pins", "Pinned dependencies", "Loopback PostgreSQL and restricted roles",
               "Exact issuer schema", "Restricted mirror schema", "Changed receiver typecheck",
+              "Receiver TypeScript 2307", "Receiver TypeScript 2322", "Receiver TypeScript 2454", "Receiver TypeScript 7006",
+              "Receiver TypeScript 2345", "Receiver TypeScript 2554", "Receiver TypeScript 18048", "Receiver TypeScript 7053",
               "Mounted issuer, restricted AudAiX callback and mirror", "Committed native witnesses", "Disposable teardown",
               "Fixture SQLSTATE 0A000", "Fixture SQLSTATE 22023", "Fixture SQLSTATE 23502", "Fixture SQLSTATE 23503",
               "Fixture SQLSTATE 23505", "Fixture SQLSTATE 42501", "Fixture SQLSTATE 42601", "Fixture SQLSTATE 42703",
@@ -37,7 +39,7 @@ jobs:
               if not token:
                   raise RuntimeError("source access unavailable")
               base = "https://api.github.com/repos/craftyguru/AudAiX/contents/"
-              ref = "?ref=e320aadad4c915d642785a1a624e3a127eecfb64"
+              ref = "?ref=046abc7406eda79c6e36725fb2c994b8e1ab7bc9"
               headers = {"Accept": "application/vnd.github+json", "User-Agent": "audaix-issuer-integration",
                          "Authorization": "Bearer " + token}
               with tempfile.TemporaryDirectory(prefix="private-issuer-harness-") as folder:
@@ -47,7 +49,7 @@ jobs:
                   for relative in (
                       "tests/fixtures/xflow-audaix-ordinary-joined.py",
                       "tests/fixtures/xflow-audaix-ordinary-mirror.pg17.sql",
-                      "tests/fixtures/xflow-audaix-ordinary-mounted-issuer.ts",
+                      "tests/fixtures/xflow-audaix-ordinary-mounted-issuer.ts.fixture",
                       "tests/xflow-audaix-ordinary-mounted-receiver.test.ts",
                   ):
                       with urllib.request.urlopen(urllib.request.Request(base + relative + ref, headers=headers), timeout=25) as response:
