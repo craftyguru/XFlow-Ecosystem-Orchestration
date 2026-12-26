@@ -54,7 +54,7 @@ jobs:
               query = urllib.parse.urlencode({"ref": "codex/xflow-joined-browser-qual"})
               with api("/repos/" + REPOSITORIES["fixture"] + "/contents/tests/joined-browser/runner-pin.json?" + query, token) as response:
                   envelope = json.loads(response.read(32768))
-              if envelope.get("sha") != "3057057589bae9767c5b9616d23d36396ae2e44f" or envelope.get("encoding") != "base64":
+              if envelope.get("sha") != "529d06b8ffcc87d468e5247f166f1ec4c236921a" or envelope.get("encoding") != "base64":
                   raise ValueError("pin manifest")
               data = json.loads(base64.b64decode(envelope["content"]))
               result = dict(data["sources"], fixture=data["harness"], canonical=data["canonical"])
@@ -174,7 +174,7 @@ jobs:
                               mark = f"{app}-{outcome}"
                               if (markers / mark).is_file():
                                   print(f"{mark}: OBSERVED")
-                      for fixed in ("rat-loopback-tls-unavailable", "rat-loopback-tls-generated", "rataify-signed-cookie-seen", "verixet-dashboard-cookie-seen", "verixet-consent-form-seen", "verixet-consent-profile-filled", "verixet-consent-all-checked", "verixet-consent-native-valid", "verixet-consent-native-submitted", "verixet-serving-build-failed", "verixet-consent-csp-eval", "verixet-consent-csp-script"):
+                      for fixed in ("rat-loopback-tls-unavailable", "rat-loopback-tls-generated", "rataify-signed-cookie-seen", "verixet-dashboard-cookie-seen", "verixet-consent-form-seen", "verixet-consent-profile-filled", "verixet-consent-all-checked", "verixet-consent-native-valid", "verixet-consent-native-submitted", "verixet-serving-build-failed", "verixet-fixture-startup", "verixet-serving-process-exit", "verixet-startup-service-inventory", "verixet-startup-database-url", "verixet-consent-csp-eval", "verixet-consent-csp-script"):
                           if (markers / fixed).is_file():
                               print(f"{fixed}: OBSERVED")
                       for lane in ("verixet-consent-page", "verixet-consent-post"):
