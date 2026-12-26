@@ -27,7 +27,7 @@ jobs:
           token = os.environ.get("SOURCE_READ_TOKEN", "")
           allowed = (
               "Exact source pins", "Pinned dependencies", "Loopback PostgreSQL and restricted roles",
-              "Exact issuer schema", "Restricted mirror schema",
+              "Exact issuer schema", "Restricted mirror schema", "Changed receiver typecheck",
               "Mounted issuer, restricted AudAiX callback and mirror", "Committed native witnesses", "Disposable teardown",
               "Fixture SQLSTATE 0A000", "Fixture SQLSTATE 22023", "Fixture SQLSTATE 23502", "Fixture SQLSTATE 23503",
               "Fixture SQLSTATE 23505", "Fixture SQLSTATE 42501", "Fixture SQLSTATE 42601", "Fixture SQLSTATE 42703",
@@ -37,7 +37,7 @@ jobs:
               if not token:
                   raise RuntimeError("source access unavailable")
               base = "https://api.github.com/repos/craftyguru/AudAiX/contents/"
-              ref = "?ref=d414623ee0cccf38c4a8217efa410e7144272bc9"
+              ref = "?ref=e320aadad4c915d642785a1a624e3a127eecfb64"
               headers = {"Accept": "application/vnd.github+json", "User-Agent": "audaix-issuer-integration",
                          "Authorization": "Bearer " + token}
               with tempfile.TemporaryDirectory(prefix="private-issuer-harness-") as folder:
@@ -62,6 +62,12 @@ jobs:
                                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                           text=True, timeout=1050, check=False)
                   permitted = {label + ": " + result for label in allowed for result in ("PASS", "FAIL")}
+                  observed = {"JOINED_ISSUER_LISTENER","JOINED_AUD_ROLE","JOINED_ISSUER_HANDLER_ERROR","JOINED_MIRROR_DOMAIN_ERROR"}
+                  observed |= {"JOINED_ISSUER_"+route+"_"+str(status) for route in ("BIND","USERINFO") for status in (200,400,401,403,503)}
+                  observed |= {"JOINED_AUD_"+case+"_"+str(status) for case in ("OWNER","REPEAT","FOREIGN","LEGACY","HELD")
+                               for status in (302,400,401,403,500,502,503)}
+                  observed |= {"JOINED_MIRROR_"+code for code in ("23502","23503","23505","42501","42703","42P01")}
+                  permitted |= {label + ": OBSERVED" for label in observed}
                   for line in result.stdout.splitlines():
                       if line in permitted:
                           print(line)
